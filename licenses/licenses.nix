@@ -924,6 +924,9 @@ lib.mapAttrs mkLicense (
       fullName = "Intel Simplified Software License";
       url = "https://software.intel.com/en-us/license/intel-simplified-software-license";
       free = false;
+      # Permits redistribution in binary form, without modification, provided
+      # the copyright notice and disclaimer are reproduced.
+      redistributable = true;
     };
 
     knuth = {

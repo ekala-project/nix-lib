@@ -4446,6 +4446,74 @@ runTests {
 
   testGetExe'FailureSecondArg = testingThrow (getExe' { type = "derivation"; } "dir/executable");
 
+  testCategoriesWellFormed = {
+    expr = lib.filter (
+      c:
+      (c.parent != null && !(lib.categories ? ${c.parent}))
+      || (c.replacedBy != null && !(lib.categories ? ${c.replacedBy}))
+    ) (lib.attrValues lib.categories);
+    expected = [ ];
+  };
+
+  testExpandCategories = {
+    expr = map (c: c.shortName) (
+      lib.meta.expandCategories (
+        with lib.categories;
+        [
+          audio
+          player
+        ]
+      )
+    );
+    expected = [
+      "audio"
+      "player"
+      "audioVideo"
+    ];
+  };
+
+  testCategoriesToXdg = {
+    expr = lib.meta.categoriesToXdg (
+      with lib.categories;
+      [
+        audio
+        player
+      ]
+    );
+    expected = [
+      "AudioVideo"
+      "Audio"
+      "Player"
+    ];
+  };
+
+  testCategoriesToXdgOmitsEkalaOnly = {
+    expr = lib.meta.categoriesToXdg (
+      with lib.categories;
+      [
+        passwordManager
+        webServer
+      ]
+    );
+    expected = [
+      "System"
+      "Security"
+    ];
+  };
+
+  testCategoryFromXdg = {
+    expr = [
+      (lib.meta.categoryFromXdg "WebBrowser").shortName
+      (lib.meta.categoryFromXdg "2DGraphics").shortName
+      (lib.meta.categoryFromXdg "GTK")
+    ];
+    expected = [
+      "webBrowser"
+      "graphics2D"
+      null
+    ];
+  };
+
   testGetLicenseFromSpdxIdOrExamples = {
     expr = [
       (getLicenseFromSpdxIdOr "MIT" null)

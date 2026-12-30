@@ -73,6 +73,7 @@ let
 
       # constants
       licenses = callLibs ./licenses;
+      categories = callLibs ./categories.nix;
       sourceTypes = callLibs ./source-types.nix;
       systems = callLibs ./systems;
 

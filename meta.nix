@@ -685,4 +685,141 @@ rec {
       result = tryCPEPatchVersionInUpdateWithVendor vendor version;
     in
     if result.success then result.value else throw result.error;
+
+  /**
+    Expand a list of `lib.categories` records (EEP 0051) with all of their
+    ancestors. Explicit entries come first in their original order (so the
+    primary category stays first), followed by implied ancestors.
+    Duplicates are removed.
+
+    # Inputs
+
+    `categories`
+
+    : List of `lib.categories` records, e.g. `meta.categories`.
+
+    # Type
+
+    ```
+    expandCategories :: [category] -> [category]
+    ```
+
+    # Examples
+    :::{.example}
+    ## `lib.meta.expandCategories` usage example
+
+    ```nix
+    map (c: c.shortName) (lib.meta.expandCategories (with lib.categories; [ audio player ]))
+    => [ "audio" "player" "audioVideo" ]
+    ```
+
+    :::
+  */
+  expandCategories =
+    categories:
+    let
+      ancestors =
+        c:
+        if c.parent == null then
+          [ ]
+        else
+          [ lib.categories.${c.parent} ] ++ ancestors lib.categories.${c.parent};
+    in
+    lib.unique (categories ++ lib.concatMap ancestors categories);
+
+  /**
+    Convert a list of `lib.categories` records (EEP 0051) to freedesktop.org
+    `Categories=` values. Implied ancestors are included, freedesktop main
+    categories come first, and Ekala-only categories (`xdg = null`) are
+    omitted.
+
+    # Inputs
+
+    `categories`
+
+    : List of `lib.categories` records, e.g. `meta.categories`.
+
+    # Type
+
+    ```
+    categoriesToXdg :: [category] -> [string]
+    ```
+
+    # Examples
+    :::{.example}
+    ## `lib.meta.categoriesToXdg` usage example
+
+    ```nix
+    lib.meta.categoriesToXdg (with lib.categories; [ audio player ])
+    => [ "AudioVideo" "Audio" "Player" ]
+    ```
+
+    :::
+  */
+  categoriesToXdg =
+    categories:
+    let
+      # Ancestors first (root to leaf), so that parents precede children.
+      chain = c: (if c.parent == null then [ ] else chain lib.categories.${c.parent}) ++ [ c ];
+      xdgNames = lib.unique (lib.filter (x: x != null) (map (c: c.xdg) (lib.concatMap chain categories)));
+      # Main categories of the freedesktop.org Desktop Menu Specification.
+      mainCategories = [
+        "AudioVideo"
+        "Audio"
+        "Video"
+        "Development"
+        "Education"
+        "Game"
+        "Graphics"
+        "HealthFitness"
+        "Network"
+        "Office"
+        "Science"
+        "Settings"
+        "System"
+        "Utility"
+      ];
+      parts = lib.partition (x: lib.elem x mainCategories) xdgNames;
+    in
+    parts.right ++ parts.wrong;
+
+  /**
+    Look up the `lib.categories` record for a freedesktop.org category name.
+    Returns `null` if no category maps to that name.
+
+    # Inputs
+
+    `xdg`
+
+    : A freedesktop.org menu-spec category name, e.g. `"WebBrowser"`.
+
+    # Type
+
+    ```
+    categoryFromXdg :: string -> category | null
+    ```
+
+    # Examples
+    :::{.example}
+    ## `lib.meta.categoryFromXdg` usage example
+
+    ```nix
+    (lib.meta.categoryFromXdg "WebBrowser").shortName
+    => "webBrowser"
+    lib.meta.categoryFromXdg "GTK"
+    => null
+    ```
+
+    :::
+  */
+  categoryFromXdg =
+    let
+      # Reverse index, computed once.
+      byXdg = lib.listToAttrs (
+        map (c: lib.nameValuePair c.xdg c) (
+          lib.filter (c: c.xdg != null && !c.deprecated) (lib.attrValues lib.categories)
+        )
+      );
+    in
+    xdg: byXdg.${xdg} or null;
 }

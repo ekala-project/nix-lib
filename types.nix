@@ -533,6 +533,148 @@ let
         merge = lib.mergeOneOption;
       };
 
+      /**
+        A port a service listens on, as specified by EEP 0041 (port contracts).
+
+        Services declare `ports = attrsOf portContract`, keyed by a logical port
+        name (e.g. `"http"`, `"metrics"`). Aggregation modules collect contracts
+        to drive collision detection, firewall rules, reverse proxy routing,
+        ACME, health checks, and `/etc/hosts`.
+
+        Cross-field consistency (e.g. `tls.acme` requiring `hostname`) and
+        cross-service collision detection are left to consumers.
+
+        # Examples
+
+        ```nix
+        options.ports = lib.mkOption {
+          type = lib.types.attrsOf lib.types.portContract;
+          default = { };
+        };
+
+        config.ports.http = {
+          port = 8080;
+          hostname = "app.example.com";
+          tls.acme = true;
+          healthCheck.path = "/health";
+        };
+        ```
+      */
+      portContract =
+        let
+          inherit (lib.options) mkOption;
+        in
+        submoduleWith {
+          description = "port contract";
+          shorthandOnlyDefinesConfig = true;
+          modules = [
+            {
+              options = {
+                port = mkOption {
+                  type = port;
+                  description = "Port number this service listens on.";
+                };
+
+                protocol = mkOption {
+                  type = enum [
+                    "tcp"
+                    "udp"
+                  ];
+                  default = "tcp";
+                  description = ''
+                    Network protocol. Services listening on both TCP and UDP
+                    should declare separate port entries.
+                  '';
+                };
+
+                transport = mkOption {
+                  type = enum [
+                    "http"
+                    "https"
+                    "http2"
+                    "grpc"
+                    "tcp"
+                    "udp"
+                  ];
+                  default = "http";
+                  description = ''
+                    Application-layer transport protocol.
+                    Used by reverse proxy consumers to select the correct proxy mode.
+                  '';
+                };
+
+                hostname = mkOption {
+                  type = nullOr str;
+                  default = null;
+                  example = "app.example.com";
+                  description = ''
+                    Hostname this port should be reachable at.
+                    Used by reverse proxy consumers for virtual host routing.
+                    null means no hostname-based routing.
+                  '';
+                };
+
+                path = mkOption {
+                  type = str;
+                  default = "/";
+                  example = "/api";
+                  description = "Path prefix for reverse proxy routing.";
+                };
+
+                internal = mkOption {
+                  type = bool;
+                  default = false;
+                  description = ''
+                    Whether this port is internal-only.
+                    Internal ports are not exposed via reverse proxy or firewall.
+                  '';
+                };
+
+                openFirewall = mkOption {
+                  type = bool;
+                  default = false;
+                  description = "Whether to automatically open this port in the firewall.";
+                };
+
+                tls = {
+                  enable = mkOption {
+                    type = bool;
+                    default = false;
+                    description = "Whether the upstream service speaks TLS natively.";
+                  };
+                  forceRedirect = mkOption {
+                    type = bool;
+                    default = true;
+                    description = "Whether the reverse proxy should redirect HTTP to HTTPS.";
+                  };
+                  acme = mkOption {
+                    type = bool;
+                    default = false;
+                    description = ''
+                      Whether to request a Let's Encrypt certificate for this hostname.
+                      Requires hostname to be set.
+                    '';
+                  };
+                };
+
+                healthCheck = {
+                  path = mkOption {
+                    type = nullOr str;
+                    default = null;
+                    example = "/health";
+                    description = "HTTP path for health checks. null disables health checking.";
+                  };
+                  interval = mkOption {
+                    type = ints.positive;
+                    default = 30;
+                    description = "Health check interval in seconds.";
+                  };
+                };
+              };
+            }
+          ];
+        };
+
       str = mkOptionType {
         name = "str";
         description = "string";

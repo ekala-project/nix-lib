@@ -807,6 +807,21 @@ checkConfigOutput '^true$' config.v2checkedPass ./add-check.nix
 checkConfigError 'A definition for option .* is not of type .attribute set of signed integer.*' config.v2checkedFail ./add-check.nix
 
 
+# portContract type (EEP 0041)
+checkConfigOutput '^8080$' config.ports.http.port ./portContract.nix
+checkConfigOutput '^"tcp"$' config.ports.http.protocol ./portContract.nix
+checkConfigOutput '^"http"$' config.ports.http.transport ./portContract.nix
+checkConfigOutput '^"/"$' config.ports.http.path ./portContract.nix
+checkConfigOutput '^true$' config.ports.http.tls.acme ./portContract.nix
+checkConfigOutput '^true$' config.ports.http.tls.forceRedirect ./portContract.nix
+checkConfigOutput '^"/health"$' config.ports.http.healthCheck.path ./portContract.nix
+checkConfigOutput '^30$' config.ports.http.healthCheck.interval ./portContract.nix
+checkConfigOutput '^"udp"$' config.ports.dns-udp.protocol ./portContract.nix
+checkConfigOutput '^null$' config.ports.dns-udp.hostname ./portContract.nix
+checkConfigOutput '^"attribute set of \(port contract\)"$' options.ports.type.description ./portContract.nix
+checkConfigError 'A definition for option .*badProtocol.protocol. is not of type .one of "tcp", "udp".' config.bad.badProtocol.protocol ./portContract.nix
+checkConfigError 'A definition for option .*badPort.port. is not of type .16 bit unsigned integer' config.bad.badPort.port ./portContract.nix
+
 cat <<EOF
 ====== module tests ======
 $pass Pass

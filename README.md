@@ -10,6 +10,7 @@ Notable exceptions from `nixpkgs/lib`:
 
 Notable additions to `nixpkgs/lib`:
 - Added `types.overlay`
+- Added `types.portContract` (EEP 0041 port contracts)
 - `lib.customisations.callFromScope`: like `callPackage` but doesn't add `.override` or `.overrideDerivation`
   - Meant to be used for functions, shellhooks, and package scopes
 - Added `packageSets.mkAutoCalledPackageDir` lib, which enables the easy creation package sets from a directory

@@ -3,12 +3,12 @@
 This repository is largely taken from nixpkgs/lib. This library is meant to serve as the basis
 of a poly-repo nixpkgs fork or for standalone use in a flake which doesn't need all of nixpkgs.
 
-Noteable exceptions from `nixpkgs/lib`:
+Notable exceptions from `nixpkgs/lib`:
 - `maintainers` and `teams` were removed, as that's related to package maintainership
 - Contributing instructions no longer include usage of "lib.", as the repo now fixates on these functions.
 - `lib.trivial` no longer includes nixpkgs release related information
 
-Noteable additions to `nixpkgs/lib`:
+Notable additions to `nixpkgs/lib`:
 - Added `types.overlay`
 - `lib.customisations.callFromScope`: like `callPackage` but doesn't add `.override` or `.overrideDerivation`
   - Meant to be used for functions, shellhooks, and package scopes
